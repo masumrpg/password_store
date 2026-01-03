@@ -81,7 +81,27 @@ class PasswordsListCubit extends Cubit<PasswordsListState> {
     );
 
     await _repository.savePassword(password);
-    await loadPasswords();
+
+    // Reload passwords without showing loading state
+    final result = await _repository.getAllPasswords();
+    result.fold(
+      (failure) => emit(PasswordsListError(failure.message)),
+      (passwords) {
+        // Sort by usage count for frequently used
+        final frequentlyUsed = List<PasswordEntity>.from(passwords)
+          ..sort((a, b) => b.usageCount.compareTo(a.usageCount));
+
+        // Sort by updated date for recent
+        final recent = List<PasswordEntity>.from(passwords)
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+        emit(PasswordsListLoaded(
+          passwords: passwords,
+          frequentlyUsed: frequentlyUsed.take(5).toList(),
+          recent: recent.take(10).toList(),
+        ));
+      },
+    );
   }
 
   Future<void> deletePassword(String id) async {

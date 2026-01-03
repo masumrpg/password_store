@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../routes/route_names.dart';
 import '../../cubit/passwords_list_cubit.dart';
 import '../widgets/password_card.dart';
 
-class PasswordsPage extends StatelessWidget {
+class PasswordsPage extends StatefulWidget {
   const PasswordsPage({super.key});
 
+  @override
+  State<PasswordsPage> createState() => _PasswordsPageState();
+}
+
+class _PasswordsPageState extends State<PasswordsPage> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
@@ -17,8 +24,24 @@ class PasswordsPage extends StatelessWidget {
   }
 }
 
-class _PasswordsPageContent extends StatelessWidget {
+class _PasswordsPageContent extends StatefulWidget {
   const _PasswordsPageContent();
+
+  @override
+  State<_PasswordsPageContent> createState() => _PasswordsPageContentState();
+}
+
+class _PasswordsPageContentState extends State<_PasswordsPageContent> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reload passwords when page becomes visible again
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<PasswordsListCubit>().loadPasswords();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +213,7 @@ class _PasswordsPageContent extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          // TODO: Navigate to add password page
+          context.push(RouteNames.addPassword);
         },
         backgroundColor: AppColors.primary,
         child: const Icon(Icons.add, color: AppColors.white),
@@ -200,7 +223,10 @@ class _PasswordsPageContent extends StatelessWidget {
 
   void _onPasswordTap(BuildContext context, dynamic password) {
     context.read<PasswordsListCubit>().incrementUsage(password.id);
-    // TODO: Navigate to password detail page
+    context.push(
+      RouteNames.passwordDetail.replaceAll(':id', password.id),
+      extra: password,
+    );
   }
 }
 

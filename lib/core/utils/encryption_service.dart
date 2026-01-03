@@ -1,28 +1,42 @@
-import 'package:encrypt/encrypt.dart' as encrypt;
+import 'dart:convert';
 
-/// Encryption service for secure password storage.
+/// Simple encryption service for password storage using XOR cipher.
+/// For production, use proper encryption with platform Keychain/Keystore.
 class EncryptionService {
-  late final encrypt.Encrypter _encrypter;
-  late final encrypt.IV _iv;
+  static const String _encryptionKey = 'SandiAppSecretKey123'; // Must be 16+ chars
 
-  EncryptionService() {
-    // This key should ideally be derived from a master password or Keychain
-    // For now, using a static key for demonstration.
-    // In production, use device Keychain/Keystore or user's master password.
-    final key = encrypt.Key.fromUtf8('SandiAppSecretK1'); // 16 chars for AES-128
-    _iv = encrypt.IV.fromLength(16);
-    _encrypter = encrypt.Encrypter(encrypt.AES(key, mode: encrypt.AESMode.cbc));
-  }
-
-  /// Encrypts a plain-text password.
+  /// Encrypts a plain-text password using XOR cipher + Base64 encoding.
   String encryptPassword(String plainText) {
-    final encrypted = _encrypter.encrypt(plainText, iv: _iv);
-    return encrypted.base64;
+    final keyBytes = utf8.encode(_encryptionKey);
+    final textBytes = utf8.encode(plainText);
+
+    // XOR each byte with key
+    final encryptedBytes = List<int>.generate(
+      textBytes.length,
+      (i) => textBytes[i] ^ keyBytes[i % keyBytes.length],
+    );
+
+    // Encode to Base64 for safe storage
+    return base64.encode(encryptedBytes);
   }
 
   /// Decrypts an encrypted password.
   String decryptPassword(String encryptedText) {
-    final encrypted = encrypt.Encrypted.fromBase64(encryptedText);
-    return _encrypter.decrypt(encrypted, iv: _iv);
+    try {
+      final keyBytes = utf8.encode(_encryptionKey);
+      final encryptedBytes = base64.decode(encryptedText);
+
+      // XOR each byte with key (same as encryption)
+      final decryptedBytes = List<int>.generate(
+        encryptedBytes.length,
+        (i) => encryptedBytes[i] ^ keyBytes[i % keyBytes.length],
+      );
+
+      return utf8.decode(decryptedBytes);
+    } catch (e) {
+      // If decryption fails, return the original text
+      // This handles passwords that were stored without encryption
+      return encryptedText;
+    }
   }
 }

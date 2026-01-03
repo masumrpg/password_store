@@ -5,6 +5,7 @@ import 'route_names.dart';
 import '../shared/widgets/app_shell.dart';
 import '../features/onboarding/ui/pages/onboarding_page.dart';
 import '../features/passwords/ui/pages/add_password_page.dart';
+import '../features/passwords/ui/pages/password_detail_page.dart';
 import '../features/passwords/cubit/passwords_list_cubit.dart';
 import '../features/audit/ui/pages/weak_passwords_page.dart';
 import '../features/audit/ui/pages/reused_passwords_page.dart';
@@ -30,12 +31,38 @@ class AppRouter {
       ),
       // Add Password
       GoRoute(
-        path: '/add-password',
+        path: RouteNames.addPassword,
         name: 'add-password',
-        builder: (context, state) => BlocProvider(
-          create: (context) => sl<PasswordsListCubit>(),
-          child: const AddPasswordPage(),
-        ),
+        builder: (context, state) {
+          final args = state.extra as Map<String, dynamic>?;
+          return BlocProvider(
+            create: (context) => sl<PasswordsListCubit>(),
+            child: AddPasswordPage(key: UniqueKey(), args: args),
+          );
+        },
+      ),
+      // Password Detail
+      GoRoute(
+        path: RouteNames.passwordDetail,
+        name: 'password-detail',
+        builder: (context, state) {
+          final password = state.extra as dynamic;
+          if (password == null) {
+            return Scaffold(
+              backgroundColor: const Color(0xFF0F172A),
+              body: Center(
+                child: Text(
+                  'Password not found',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            );
+          }
+          return BlocProvider(
+            create: (context) => sl<PasswordsListCubit>(),
+            child: PasswordDetailPage(password: password),
+          );
+        },
       ),
       // Weak Passwords Detail
       GoRoute(

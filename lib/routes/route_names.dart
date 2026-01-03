@@ -9,4 +9,6 @@ class RouteNames {
   static const String passwords = '/passwords';
   static const String generator = '/generator';
   static const String audit = '/audit';
+  static const String addPassword = '/add-password';
+  static const String passwordDetail = '/password/:id';
 }

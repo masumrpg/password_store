@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../cubit/password_audit_cubit.dart';
 
 /// Page showing weak passwords that need improvement.

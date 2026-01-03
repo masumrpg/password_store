@@ -4,9 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../cubit/passwords_list_cubit.dart';
+import '../../domain/entities/passwords_entity.dart';
 
 class AddPasswordPage extends StatefulWidget {
-  const AddPasswordPage({super.key});
+  final Map<String, dynamic>? args;
+
+  const AddPasswordPage({super.key, this.args = const {}});
 
   @override
   State<AddPasswordPage> createState() => _AddPasswordPageState();
@@ -21,6 +24,14 @@ class _AddPasswordPageState extends State<AddPasswordPage> {
   final _notesController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isEditMode = false;
+  PasswordEntity? _passwordEntity;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkEditMode();
+  }
 
   @override
   void dispose() {
@@ -30,6 +41,28 @@ class _AddPasswordPageState extends State<AddPasswordPage> {
     _urlController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  void _checkEditMode() {
+    if (widget.args != null && widget.args!['isEdit'] == true) {
+      _isEditMode = true;
+      _passwordEntity = widget.args!['password'];
+      _populateFields();
+    }
+  }
+
+  void _populateFields() {
+    if (_passwordEntity != null) {
+      _titleController.text = _passwordEntity!.title;
+      _usernameController.text = _passwordEntity!.username;
+      _urlController.text = _passwordEntity!.url ?? '';
+      _notesController.text = _passwordEntity!.notes ?? '';
+
+      // Decrypt the password for editing
+      final cubit = context.read<PasswordsListCubit>();
+      final decryptedPassword = cubit.decryptPassword(_passwordEntity!.encryptedPassword);
+      _passwordController.text = decryptedPassword;
+    }
   }
 
   @override
@@ -42,9 +75,9 @@ class _AddPasswordPageState extends State<AddPasswordPage> {
           icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => context.pop(),
         ),
-        title: const Text(
-          'Tambah Password',
-          style: TextStyle(
+        title: Text(
+          _isEditMode ? 'Edit Password' : 'Tambah Password',
+          style: const TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
           ),
@@ -301,9 +334,9 @@ class _AddPasswordPageState extends State<AddPasswordPage> {
                   child: ElevatedButton.icon(
                     onPressed: _savePassword,
                     icon: const Icon(Icons.save, color: AppColors.white),
-                    label: const Text(
-                      'Simpan Password',
-                      style: TextStyle(
+                    label: Text(
+                      _isEditMode ? 'Update Password' : 'Simpan Password',
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: AppColors.white,
@@ -374,11 +407,12 @@ class _AddPasswordPageState extends State<AddPasswordPage> {
             plainPassword: _passwordController.text,
             url: _urlController.text.isNotEmpty ? _urlController.text : null,
             notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+            existingId: _isEditMode ? _passwordEntity!.id : null,
           );
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password berhasil disimpan!'),
+        SnackBar(
+          content: Text(_isEditMode ? 'Password berhasil diupdate!' : 'Password berhasil disimpan!'),
           backgroundColor: AppColors.success,
         ),
       );
